@@ -6,6 +6,7 @@ import { Observable, from, of, throwError } from 'rxjs';
 import { Contact } from '../shared/data/interfaces/contact.model';
 import { map, catchError, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { workspaceIdWithFallback } from './workspace-id-fallback';
 import { LoggerService } from './logger.service';
 import { buildPhoneLookupKeys } from './helpers/phone-normalization.helper';
 @Injectable( {
@@ -162,18 +163,19 @@ export class UserService {
     }
 
 
-    try {
-      const userRef = doc( this.firestore, 'users', user.uid );
-      const userSnapshot = await runInInjectionContext( this.injector, () => getDoc( userRef ) );
-      const assignedTenantId = String( userSnapshot.data()?.['companyId'] || '' ).trim();
-      const resolvedTenantId = assignedTenantId || user.uid;
-      this.cacheTenantId( resolvedTenantId );
-      return resolvedTenantId;
-    } catch ( error ) {
-      this.logger.warn( 'UserService.resolveCurrentTenantId: falling back to auth uid', error );
-      this.cacheTenantId( user.uid );
-      return user.uid;
-    }
+    const { tenantId, sure } = await workspaceIdWithFallback(
+      user.uid,
+      async () => {
+        const userRef = doc( this.firestore, 'users', user.uid );
+        const userSnapshot = await runInInjectionContext( this.injector, () => getDoc( userRef ) );
+        return String( userSnapshot.data()?.['companyId'] || '' ).trim();
+      },
+      async () => user.getIdToken?.(),
+      environment.backendURL,
+    );
+    if ( sure ) this.cacheTenantId( tenantId );
+    else this.logger.warn( 'UserService.resolveCurrentTenantId: neither Firestore nor the server answered; using the auth uid for now' );
+    return tenantId;
   }
 
   /*******************************Multi Tenant ********************************************************/
