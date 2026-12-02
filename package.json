@@ -6,7 +6,7 @@
     "auth:ui": "npx google-artifactregistry-auth",
     "ng": "ng",
     "start": "node scripts/generate-version.js && ng serve",
-    "prebuild": "node scripts/update-build-version.mjs",
+    "prebuild": "node scripts/stamp-commit.mjs && node scripts/update-build-version.mjs",
     "build": "node scripts/generate-version.js && ng build",
     "build:production": "node scripts/generate-version.js && ng build --configuration production",
     "postbuild": "cp dist/ask-todd/browser/index.csr.html dist/ask-todd/browser/index.html",
