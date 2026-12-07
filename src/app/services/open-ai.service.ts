@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 
 import { Observable, catchError, tap, throwError } from 'rxjs';
@@ -7,6 +7,7 @@ import { environment } from '../../environments/environment';
 import { LoggerService } from './logger.service';
 import { DataService } from './data.service';
 import { JustText } from '../shared/data/interfaces/just-text.model';
+import { AssistantChatLogService } from './assistant-chat-log.service';
 
 // somewhere in open-ai.service.ts
 export interface EmailHookResult {
@@ -147,6 +148,8 @@ export class OpenAIService {
   private static readonly TURN_KEY = 'todd-chat-turns';
   private turns = 0;
 
+  private readonly chatLog = inject( AssistantChatLogService );
+
   constructor ( private http: HttpClient, private logger: LoggerService, private dataService: DataService ) { }
 
   private nextTurn (): number {
@@ -205,7 +208,10 @@ export class OpenAIService {
       prompt: history,
       pageContext,
       profileContext,
-      turn: this.nextTurn()
+      turn: this.nextTurn(),
+      // Admin › Conversations groups a visitor's turns by these (no personal data).
+      visitorId: this.chatLog.visitorId(),
+      conversationId: this.chatLog.conversationId
     }, { headers } );
   }
 

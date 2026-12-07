@@ -38,6 +38,7 @@ import { AskAwardsComponent } from '../../../shared/ask-awards/ask-awards.compon
 import { SiteFooterComponent } from '../../../shared/site-footer/site-footer.component';
 import { AlsoFromUsComponent } from '../../../shared/also-from-us/also-from-us.component';
 import { MovesHandoffService } from './moves-handoff.service';
+import { AssistantChatLogService } from '../../../services/assistant-chat-log.service';
 
 type ToddShowcaseModule = string;
 
@@ -152,6 +153,7 @@ export function looksLikeMultiStep ( prompt: string ): boolean {
 
 export class ToddComponent extends TopDogComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly movesHandoff = inject( MovesHandoffService );
+  private readonly chatLog = inject( AssistantChatLogService );
   @ViewChild( 'history' ) historyRef!: ElementRef<HTMLDivElement>;
   @ViewChild( 'assistantInput' ) assistantInputRef?: ElementRef<HTMLInputElement | HTMLTextAreaElement>;
 
@@ -558,12 +560,14 @@ export class ToddComponent extends TopDogComponent implements OnInit, OnDestroy,
     }
 
     if ( await this.tryHandleToddHomeShortcut( prompt ) ) {
+      this.logLocalTurn( prompt, 'shortcut' );
       this.isLoading = false;
       this.focusAssistantInput();
       return;
     }
 
     if ( this.tryOpenEmbeddedApp( prompt ) ) {
+      this.logLocalTurn( prompt, 'embedded-app', this.embeddedAppPath || '' );
       this.isLoading = false;
       this.focusAssistantInput();
       return;
@@ -648,6 +652,7 @@ export class ToddComponent extends TopDogComponent implements OnInit, OnDestroy,
           }
 
           if ( route && this.shouldAutoNavigatePrompt( prompt ) ) {
+            this.chatLog.log( { question: prompt, reply: `(Opened ${ route } for them after the answer.)`, handledBy: 'auto-navigate', handoffUrl: String( route ) } );
             this.soundService.playSound( 'click' );
             this.goExternal( route );
           }
@@ -672,6 +677,22 @@ export class ToddComponent extends TopDogComponent implements OnInit, OnDestroy,
           this.focusAssistantInput();
         }
       } );
+  }
+
+  /**
+   * Logs a turn the chat answered itself (Admin › Conversations): the reply
+   * shown, or what it opened when it answered by opening another app.
+   */
+  private logLocalTurn ( prompt: string, handledBy: string, openedUrl = '' ): void {
+    const last = this.messages[this.messages.length - 1];
+    const reply = last && last.role === 'assistant' ? String( last.content || '' ) : '';
+    const redirected = !reply && this.shouldRedirectMarketingPromptToMaya( prompt );
+    this.chatLog.log( {
+      question: prompt,
+      reply: reply || ( redirected ? '(No reply: opened the Marketing Assistant in a new tab because the message mentions "marketing".)' : '(No reply shown.)' ),
+      handledBy: redirected ? 'opened-marketing-assistant' : handledBy,
+      handoffUrl: openedUrl || ( redirected ? getMayaHomeUrl() : this.suggestedProductAction?.route || '' ),
+    } );
   }
 
   /**
