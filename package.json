@@ -1,6 +1,6 @@
 {
   "name": "ask-todd",
-  "version": "2026.12.5-build.1",
+  "version": "2026.12.6-build.1",
   "private": true,
   "scripts": {
     "auth:ui": "npx google-artifactregistry-auth",
@@ -56,5 +56,5 @@
     "karma-jasmine-html-reporter": "~2.1.0",
     "typescript": "~5.7.2"
   },
-  "commit": "1d5fb8d"
+  "commit": "0bdc728"
 }
