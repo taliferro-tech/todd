@@ -2092,7 +2092,7 @@ export class ToddComponent extends TopDogComponent implements OnInit, OnDestroy,
         ctaLabel: 'Try Network',
         route: '/network/app',
         launchMode: 'validate-email',
-        rewardText: 'Once your first contact is in, 16Ahead can start showing what momentum looks like.'
+        rewardText: 'Once your first contact is in, 16Ahead can show you who to follow up with next.'
       };
     }
 

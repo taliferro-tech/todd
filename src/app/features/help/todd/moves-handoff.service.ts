@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
+import { stripColumns, StepView } from '../../../shared/missions/missions.model';
 
 /** What the gate said about a request asked here. */
 export type HandoffRoute =
@@ -16,6 +17,7 @@ export interface MissionGlance {
   status: string;
   summary: string;
   reason: string;
+  /** Counted the way Moves numbers them: choices inside a decision are not extra steps. */
   stepCount: number;
 }
 
@@ -55,9 +57,19 @@ export class MovesHandoffService {
       const res: any = await firstValueFrom( this.http.get<any>( `${this.base}/${encodeURIComponent( id )}` ) );
       const m = res?.mission;
       if ( !m ) return null;
-      return { status: String( m.status || '' ), summary: String( m.summary || '' ), reason: String( m.reason || '' ), stepCount: Array.isArray( m.steps ) ? m.steps.length : 0 };
+      return { status: String( m.status || '' ), summary: String( m.summary || '' ), reason: String( m.reason || '' ), stepCount: movesStepCount( m.steps ) };
     } catch {
       return null;
     }
+  }
+}
+
+/** The number Moves shows on the plan strip; the raw count if the steps can't be laid out. */
+export function movesStepCount ( steps: unknown ): number {
+  if ( !Array.isArray( steps ) ) return 0;
+  try {
+    return stripColumns( steps as StepView[], '' ).length || steps.length;
+  } catch {
+    return steps.length;
   }
 }
